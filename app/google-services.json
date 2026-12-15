@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "277870692473",
+    "project_id": "focusmate-36aea",
+    "storage_bucket": "focusmate-36aea.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:277870692473:android:1419e6290ce46e3cc3eca8",
+        "android_client_info": {
+          "package_name": "com.focusmate.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCpOXDjQaXYBgkLSHmzZAC1Y0LlJwyTkAc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

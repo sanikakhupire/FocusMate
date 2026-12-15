@@ -1,0 +1,133 @@
+package com.focusmate.app.presentation.focus
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.focusmate.app.core.utils.DateTimeUtils
+import com.focusmate.app.domain.repository.FocusRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class FocusMode(val label: String, val defaultMinutes: Int) {
+    DEEP_FOCUS("Deep Focus", 25),
+    EXTENDED("Extended", 50),
+    SHORT_BREAK("Break", 5)
+}
+
+data class FocusUiState(
+    val selectedMode: FocusMode = FocusMode.DEEP_FOCUS,
+    val totalSeconds: Int = FocusMode.DEEP_FOCUS.defaultMinutes * 60,
+    val remainingSeconds: Int = FocusMode.DEEP_FOCUS.defaultMinutes * 60,
+    val isRunning: Boolean = false,
+    val completedSessions: Int = 0
+) {
+    val progress: Float
+        get() = if (totalSeconds > 0) {
+            remainingSeconds.toFloat() / totalSeconds.toFloat()
+        } else {
+            0f
+        }
+
+    val formattedTime: String
+        get() {
+            val minutes = remainingSeconds / 60
+            val seconds = remainingSeconds % 60
+            return "%02d:%02d".format(minutes, seconds)
+        }
+}
+
+class FocusViewModel(
+    private val focusRepository: FocusRepository
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(FocusUiState())
+    val uiState: StateFlow<FocusUiState> = _uiState.asStateFlow()
+
+    private var timerJob: Job? = null
+
+    init {
+        focusRepository.observeSessionsSince(DateTimeUtils.startOfTodayMillis())
+            .onEach { sessions ->
+                _uiState.update { it.copy(completedSessions = sessions.size) }
+            }
+            .launchIn(viewModelScope)
+    }
+
+    fun selectMode(mode: FocusMode) {
+        timerJob?.cancel()
+        val durationSeconds = mode.defaultMinutes * 60
+        _uiState.update {
+            it.copy(
+                selectedMode = mode,
+                totalSeconds = durationSeconds,
+                remainingSeconds = durationSeconds,
+                isRunning = false
+            )
+        }
+    }
+
+    fun toggleStartPause() {
+        if (_uiState.value.isRunning) {
+            pauseTimer()
+        } else {
+            startTimer()
+        }
+    }
+
+    fun resetTimer() {
+        timerJob?.cancel()
+        _uiState.update {
+            it.copy(
+                remainingSeconds = it.totalSeconds,
+                isRunning = false
+            )
+        }
+    }
+
+    private fun startTimer() {
+        if (_uiState.value.remainingSeconds <= 0) {
+            resetTimer()
+        }
+        timerJob?.cancel()
+        _uiState.update { it.copy(isRunning = true) }
+
+        timerJob = viewModelScope.launch {
+            while (_uiState.value.remainingSeconds > 0 && _uiState.value.isRunning) {
+                delay(1000L)
+                var completedFocusMode: FocusMode? = null
+                _uiState.update { state ->
+                    val next = (state.remainingSeconds - 1).coerceAtLeast(0)
+                    if (next == 0) {
+                        if (state.selectedMode != FocusMode.SHORT_BREAK) {
+                            completedFocusMode = state.selectedMode
+                        }
+                        state.copy(remainingSeconds = 0, isRunning = false)
+                    } else {
+                        state.copy(remainingSeconds = next)
+                    }
+                }
+                completedFocusMode?.let { mode ->
+                    focusRepository.recordSession(
+                        durationMinutes = mode.defaultMinutes,
+                        modeLabel = mode.label
+                    )
+                }
+            }
+        }
+    }
+
+    private fun pauseTimer() {
+        timerJob?.cancel()
+        _uiState.update { it.copy(isRunning = false) }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        timerJob?.cancel()
+    }
+}
