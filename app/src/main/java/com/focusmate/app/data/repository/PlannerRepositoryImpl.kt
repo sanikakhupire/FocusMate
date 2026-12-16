@@ -62,8 +62,22 @@ class PlannerRepositoryImpl(
         }
     }
 
+    override suspend fun addSyllabusSubject(name: String, totalTopics: Int) {
+        syllabusDao.insertSubject(
+            SyllabusSubjectEntity(
+                name = name,
+                completedTopics = 0,
+                totalTopics = totalTopics.coerceAtLeast(1)
+            )
+        )
+    }
+
     override suspend fun updateSyllabusCompletedTopics(id: Long, completedTopics: Int) {
         syllabusDao.updateCompletedTopics(id = id, completedTopics = completedTopics)
+    }
+
+    override suspend fun deleteSyllabusSubject(id: Long) {
+        syllabusDao.deleteSubjectById(id)
     }
 
     override fun observeRevisions(): Flow<List<RevisionItem>> {

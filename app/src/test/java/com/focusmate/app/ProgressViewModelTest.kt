@@ -90,7 +90,9 @@ class ProgressViewModelTest {
         override suspend fun deleteGoal(id: Long) = Unit
         override fun observeSyllabusSubjects(): Flow<List<SyllabusSubject>> = syllabusFlow
         override suspend fun ensureDefaultSyllabus() = Unit
+        override suspend fun addSyllabusSubject(name: String, totalTopics: Int) = Unit
         override suspend fun updateSyllabusCompletedTopics(id: Long, completedTopics: Int) = Unit
+        override suspend fun deleteSyllabusSubject(id: Long) = Unit
         override fun observeRevisions(): Flow<List<RevisionItem>> = revisionsFlow
         override suspend fun addRevision(topic: String, subject: String) = Unit
         override suspend fun markRevisionReviewed(id: Long) = Unit

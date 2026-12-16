@@ -41,8 +41,14 @@ interface SyllabusSubjectDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(subjects: List<SyllabusSubjectEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSubject(subject: SyllabusSubjectEntity)
+
     @Query("UPDATE syllabus_subjects SET completedTopics = :completedTopics WHERE id = :id")
     suspend fun updateCompletedTopics(id: Long, completedTopics: Int)
+
+    @Query("DELETE FROM syllabus_subjects WHERE id = :id")
+    suspend fun deleteSubjectById(id: Long)
 }
 
 @Dao

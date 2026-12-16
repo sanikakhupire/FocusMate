@@ -24,7 +24,9 @@ interface PlannerRepository {
 
     fun observeSyllabusSubjects(): Flow<List<SyllabusSubject>>
     suspend fun ensureDefaultSyllabus()
+    suspend fun addSyllabusSubject(name: String, totalTopics: Int)
     suspend fun updateSyllabusCompletedTopics(id: Long, completedTopics: Int)
+    suspend fun deleteSyllabusSubject(id: Long)
 
     fun observeRevisions(): Flow<List<RevisionItem>>
     suspend fun addRevision(topic: String, subject: String)

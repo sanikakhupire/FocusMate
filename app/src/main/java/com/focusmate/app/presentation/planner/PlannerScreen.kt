@@ -73,14 +73,12 @@ fun PlannerScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            if (state.selectedTab != PlannerTab.SYLLABUS) {
-                FloatingActionButton(
-                    onClick = viewModel::showAddDialog,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Icon(imageVector = Icons.Rounded.Add, contentDescription = "Add")
-                }
+            FloatingActionButton(
+                onClick = viewModel::showAddDialog,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                Icon(imageVector = Icons.Rounded.Add, contentDescription = "Add")
             }
         }
     ) { innerPadding ->
@@ -150,7 +148,8 @@ fun PlannerScreen(
                             SyllabusCard(
                                 subject = subject,
                                 onDecrement = { viewModel.adjustSyllabusTopics(subject, -1) },
-                                onIncrement = { viewModel.adjustSyllabusTopics(subject, 1) }
+                                onIncrement = { viewModel.adjustSyllabusTopics(subject, 1) },
+                                onDelete = { viewModel.deleteSyllabusSubject(subject.id) }
                             )
                         }
                     }
@@ -230,7 +229,14 @@ fun PlannerScreen(
             )
         }
 
-        else -> Unit
+        PlannerTab.SYLLABUS -> {
+            AddSyllabusSubjectDialog(
+                onDismiss = viewModel::dismissDialog,
+                onConfirm = viewModel::addSyllabusSubject
+            )
+        }
+
+        null -> Unit
     }
 }
 
@@ -290,7 +296,8 @@ private fun GoalRowCard(
 private fun SyllabusCard(
     subject: SyllabusSubject,
     onDecrement: () -> Unit,
-    onIncrement: () -> Unit
+    onIncrement: () -> Unit,
+    onDelete: () -> Unit
 ) {
     FocusMateCard {
         Row(
@@ -327,6 +334,13 @@ private fun SyllabusCard(
                     Icon(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = "Increase completed topics"
+                    )
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = "Delete subject",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -518,6 +532,55 @@ private fun AddMockTestDialog(
                 enabled = isValid
             ) {
                 Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun AddSyllabusSubjectDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, totalTopics: String) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var totalTopics by remember { mutableStateOf("10") }
+
+    val isValid = name.isNotBlank() && (totalTopics.toIntOrNull() ?: 0) > 0
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text("New Syllabus Subject", color = MaterialTheme.colorScheme.onSurface) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Subject name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = totalTopics,
+                    onValueChange = { totalTopics = it },
+                    label = { Text("Total topics") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(name, totalTopics) },
+                enabled = isValid
+            ) {
+                Text("Add")
             }
         },
         dismissButton = {

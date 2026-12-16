@@ -71,10 +71,7 @@ class PlannerViewModel(
     }
 
     fun showAddDialog() {
-        val current = selectedTab.value
-        if (current != PlannerTab.SYLLABUS) {
-            activeDialogTab.value = current
-        }
+        activeDialogTab.value = selectedTab.value
     }
 
     fun dismissDialog() {
@@ -108,6 +105,22 @@ class PlannerViewModel(
         if (updated == subject.completedTopics) return
         viewModelScope.launch {
             plannerRepository.updateSyllabusCompletedTopics(subject.id, updated)
+        }
+    }
+
+    fun addSyllabusSubject(name: String, totalTopicsText: String) {
+        val trimmedName = name.trim()
+        val totalTopics = totalTopicsText.toIntOrNull()?.takeIf { it > 0 } ?: return
+        if (trimmedName.isEmpty()) return
+        activeDialogTab.value = null
+        viewModelScope.launch {
+            plannerRepository.addSyllabusSubject(trimmedName, totalTopics)
+        }
+    }
+
+    fun deleteSyllabusSubject(id: Long) {
+        viewModelScope.launch {
+            plannerRepository.deleteSyllabusSubject(id)
         }
     }
 
