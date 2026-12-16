@@ -28,9 +28,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
@@ -39,6 +43,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.focusmate.app.core.utils.AppBlockerHelper
 import com.focusmate.app.core.utils.FocusBlockerService
@@ -60,6 +67,25 @@ fun FocusScreen(
     )
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var hasUsagePermission by remember {
+        mutableStateOf(AppBlockerHelper.hasUsageStatsPermission(context))
+    }
+    var hasOverlayPermission by remember {
+        mutableStateOf(AppBlockerHelper.hasOverlayPermission(context))
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasUsagePermission = AppBlockerHelper.hasUsageStatsPermission(context)
+                hasOverlayPermission = AppBlockerHelper.hasOverlayPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val primaryColor = MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
 
@@ -67,7 +93,7 @@ fun FocusScreen(
         state.selectedMode != FocusMode.SHORT_BREAK &&
         state.appBlockerEnabled &&
         state.blockedAppsCount > 0 &&
-        AppBlockerHelper.hasUsageStatsPermission(context)
+        hasUsagePermission
 
     LaunchedEffect(shouldBlockApps) {
         if (shouldBlockApps) {
@@ -199,15 +225,37 @@ fun FocusScreen(
                 )
             } else if (state.appBlockerEnabled) {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = if (state.blockedAppsCount > 0) {
-                        "App Blocker ready (${state.blockedAppsCount} apps)"
-                    } else {
-                        "App Blocker enabled (select apps in Profile)"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                when {
+                    !hasUsagePermission -> {
+                        TextButton(onClick = { AppBlockerHelper.openUsageAccessSettings(context) }) {
+                            Text(
+                                text = "Tap to grant Usage Access for App Blocker",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                    !hasOverlayPermission -> {
+                        TextButton(onClick = { AppBlockerHelper.openOverlaySettings(context) }) {
+                            Text(
+                                text = "Tap to grant Display Over Apps for reliable blocking",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                    else -> {
+                        Text(
+                            text = if (state.blockedAppsCount > 0) {
+                                "App Blocker ready (${state.blockedAppsCount} apps)"
+                            } else {
+                                "App Blocker enabled (select apps in Profile)"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))

@@ -88,7 +88,7 @@ object AppBlockerHelper {
         val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
             ?: return null
         val endTime = System.currentTimeMillis()
-        val startTime = endTime - 10_000L
+        val startTime = endTime - 60_000L
         val events = usageStatsManager.queryEvents(startTime, endTime)
         val event = UsageEvents.Event()
         var latestPackage: String? = null
@@ -107,7 +107,20 @@ object AppBlockerHelper {
                 latestPackage = event.packageName
             }
         }
-        return latestPackage
+
+        if (latestPackage != null) {
+            return latestPackage
+        }
+
+        val stats = usageStatsManager.queryUsageStats(
+            UsageStatsManager.INTERVAL_DAILY,
+            endTime - 60_000L,
+            endTime
+        )
+        return stats
+            ?.filter { it.lastTimeUsed > 0L }
+            ?.maxByOrNull { it.lastTimeUsed }
+            ?.packageName
     }
 
     fun resolveAppName(context: Context, packageName: String): String {

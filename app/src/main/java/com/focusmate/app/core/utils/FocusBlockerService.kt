@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class FocusBlockerService : Service() {
 
@@ -51,13 +52,18 @@ class FocusBlockerService : Service() {
         monitorJob?.cancel()
         monitorJob = serviceScope.launch {
             val prefsRepo = (application as FocusMateApplication).container.userPreferencesRepository
+            var lastKnownForegroundPkg: String? = null
             while (isActive) {
                 val prefs = prefsRepo.observePreferences().first()
                 if (prefs.appBlockerEnabled &&
                     prefs.blockedPackages.isNotEmpty() &&
                     AppBlockerHelper.hasUsageStatsPermission(this@FocusBlockerService)
                 ) {
-                    val foregroundPkg = AppBlockerHelper.getForegroundPackageName(this@FocusBlockerService)
+                    val detectedPkg = AppBlockerHelper.getForegroundPackageName(this@FocusBlockerService)
+                    if (detectedPkg != null) {
+                        lastKnownForegroundPkg = detectedPkg
+                    }
+                    val foregroundPkg = detectedPkg ?: lastKnownForegroundPkg
                     if (foregroundPkg != null &&
                         foregroundPkg != packageName &&
                         foregroundPkg in prefs.blockedPackages
@@ -67,7 +73,9 @@ class FocusBlockerService : Service() {
                             context = this@FocusBlockerService,
                             blockedAppName = appName
                         )
-                        startActivity(blockIntent)
+                        withContext(Dispatchers.Main) {
+                            startActivity(blockIntent)
+                        }
                     }
                 }
                 delay(POLL_INTERVAL_MS)
@@ -107,7 +115,7 @@ class FocusBlockerService : Service() {
     companion object {
         private const val CHANNEL_ID = "focusmate_blocker_channel"
         private const val NOTIFICATION_ID = 1001
-        private const val POLL_INTERVAL_MS = 1_200L
+        private const val POLL_INTERVAL_MS = 600L
 
         fun start(context: Context) {
             val intent = Intent(context, FocusBlockerService::class.java)
