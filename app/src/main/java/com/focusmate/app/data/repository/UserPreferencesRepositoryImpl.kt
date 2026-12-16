@@ -28,12 +28,18 @@ class UserPreferencesRepositoryImpl(context: Context) : UserPreferencesRepositor
         _state.value = readPreferences()
     }
 
+    override fun setBlockedPackages(packages: Set<String>) {
+        prefs.edit().putStringSet(KEY_BLOCKED_PACKAGES, packages).apply()
+        _state.value = readPreferences()
+    }
+
     private fun readPreferences(): UserPreferences {
         return UserPreferences(
             examTarget = prefs.getString(KEY_EXAM_TARGET, "GATE CS 2027") ?: "GATE CS 2027",
             dailyTargetMinutes = prefs.getInt(KEY_DAILY_TARGET_MINUTES, 180),
             appBlockerEnabled = prefs.getBoolean(KEY_APP_BLOCKER, false),
-            focusRemindersEnabled = prefs.getBoolean(KEY_FOCUS_REMINDERS, true)
+            focusRemindersEnabled = prefs.getBoolean(KEY_FOCUS_REMINDERS, true),
+            blockedPackages = prefs.getStringSet(KEY_BLOCKED_PACKAGES, emptySet()).orEmpty().toSet()
         )
     }
 
@@ -43,5 +49,6 @@ class UserPreferencesRepositoryImpl(context: Context) : UserPreferencesRepositor
         const val KEY_DAILY_TARGET_MINUTES = "daily_target_minutes"
         const val KEY_APP_BLOCKER = "app_blocker_enabled"
         const val KEY_FOCUS_REMINDERS = "focus_reminders_enabled"
+        const val KEY_BLOCKED_PACKAGES = "blocked_packages"
     }
 }

@@ -30,6 +30,7 @@ interface UserPreferencesRepository {
     fun setExamTarget(target: String)
     fun setAppBlockerEnabled(enabled: Boolean)
     fun setFocusRemindersEnabled(enabled: Boolean)
+    fun setBlockedPackages(packages: Set<String>)
 }
 
 interface AuthRepository {

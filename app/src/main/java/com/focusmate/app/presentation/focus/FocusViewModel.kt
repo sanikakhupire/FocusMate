@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focusmate.app.core.utils.DateTimeUtils
 import com.focusmate.app.domain.repository.FocusRepository
+import com.focusmate.app.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +26,9 @@ data class FocusUiState(
     val totalSeconds: Int = FocusMode.DEEP_FOCUS.defaultMinutes * 60,
     val remainingSeconds: Int = FocusMode.DEEP_FOCUS.defaultMinutes * 60,
     val isRunning: Boolean = false,
-    val completedSessions: Int = 0
+    val completedSessions: Int = 0,
+    val appBlockerEnabled: Boolean = false,
+    val blockedAppsCount: Int = 0
 ) {
     val progress: Float
         get() = if (totalSeconds > 0) {
@@ -43,7 +46,8 @@ data class FocusUiState(
 }
 
 class FocusViewModel(
-    private val focusRepository: FocusRepository
+    private val focusRepository: FocusRepository,
+    userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(FocusUiState())
     val uiState: StateFlow<FocusUiState> = _uiState.asStateFlow()
@@ -54,6 +58,17 @@ class FocusViewModel(
         focusRepository.observeSessionsSince(DateTimeUtils.startOfTodayMillis())
             .onEach { sessions ->
                 _uiState.update { it.copy(completedSessions = sessions.size) }
+            }
+            .launchIn(viewModelScope)
+
+        userPreferencesRepository.observePreferences()
+            .onEach { prefs ->
+                _uiState.update {
+                    it.copy(
+                        appBlockerEnabled = prefs.appBlockerEnabled,
+                        blockedAppsCount = prefs.blockedPackages.size
+                    )
+                }
             }
             .launchIn(viewModelScope)
     }

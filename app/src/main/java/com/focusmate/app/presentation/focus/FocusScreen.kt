@@ -27,16 +27,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.focusmate.app.core.utils.AppBlockerHelper
+import com.focusmate.app.core.utils.FocusBlockerService
 import com.focusmate.app.core.utils.rememberAppContainer
 import com.focusmate.app.core.utils.viewModelFactory
 
@@ -46,11 +50,31 @@ fun FocusScreen(
 ) {
     val container = rememberAppContainer()
     val viewModel: FocusViewModel = viewModel(
-        factory = viewModelFactory { FocusViewModel(container.focusRepository) }
+        factory = viewModelFactory {
+            FocusViewModel(
+                focusRepository = container.focusRepository,
+                userPreferencesRepository = container.userPreferencesRepository
+            )
+        }
     )
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
+
+    val shouldBlockApps = state.isRunning &&
+        state.selectedMode != FocusMode.SHORT_BREAK &&
+        state.appBlockerEnabled &&
+        state.blockedAppsCount > 0 &&
+        AppBlockerHelper.hasUsageStatsPermission(context)
+
+    LaunchedEffect(shouldBlockApps) {
+        if (shouldBlockApps) {
+            FocusBlockerService.start(context)
+        } else {
+            FocusBlockerService.stop(context)
+        }
+    }
 
     Column(
         modifier = modifier
@@ -150,6 +174,19 @@ fun FocusScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            if (state.appBlockerEnabled) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = if (state.blockedAppsCount > 0) {
+                        "App Blocker ready (${state.blockedAppsCount} apps)"
+                    } else {
+                        "App Blocker enabled (select apps in Profile)"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 

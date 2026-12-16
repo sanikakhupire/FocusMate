@@ -30,7 +30,8 @@ data class ProfileUiState(
         "Other"
     ),
     val appBlockerEnabled: Boolean = false,
-    val focusRemindersEnabled: Boolean = true
+    val focusRemindersEnabled: Boolean = true,
+    val blockedPackages: Set<String> = emptySet()
 )
 
 class ProfileViewModel(
@@ -50,7 +51,8 @@ class ProfileViewModel(
             authForm = form,
             selectedExamTarget = prefs.examTarget,
             appBlockerEnabled = prefs.appBlockerEnabled,
-            focusRemindersEnabled = prefs.focusRemindersEnabled
+            focusRemindersEnabled = prefs.focusRemindersEnabled,
+            blockedPackages = prefs.blockedPackages
         )
     }.stateIn(
         scope = viewModelScope,
@@ -119,5 +121,15 @@ class ProfileViewModel(
 
     fun toggleFocusReminders(enabled: Boolean) {
         preferencesRepository.setFocusRemindersEnabled(enabled)
+    }
+
+    fun toggleBlockedPackage(packageName: String) {
+        val current = uiState.value.blockedPackages
+        val updated = if (packageName in current) {
+            current - packageName
+        } else {
+            current + packageName
+        }
+        preferencesRepository.setBlockedPackages(updated)
     }
 }
