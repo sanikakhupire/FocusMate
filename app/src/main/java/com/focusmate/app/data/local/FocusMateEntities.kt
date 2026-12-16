@@ -3,6 +3,8 @@ package com.focusmate.app.data.local
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.focusmate.app.domain.model.FocusSession
+import com.focusmate.app.domain.model.MockTestResult
+import com.focusmate.app.domain.model.RevisionItem
 import com.focusmate.app.domain.model.StudyGoal
 import com.focusmate.app.domain.model.SyllabusSubject
 
@@ -50,5 +52,39 @@ data class SyllabusSubjectEntity(
         name = name,
         completedTopics = completedTopics,
         totalTopics = totalTopics
+    )
+}
+
+@Entity(tableName = "revision_items")
+data class RevisionItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val topic: String,
+    val subject: String,
+    val revisionCount: Int,
+    val lastReviewedMillis: Long
+) {
+    fun toDomain(): RevisionItem = RevisionItem(
+        id = id,
+        topic = topic,
+        subject = subject,
+        revisionCount = revisionCount,
+        lastReviewedMillis = lastReviewedMillis
+    )
+}
+
+@Entity(tableName = "mock_tests")
+data class MockTestEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val title: String,
+    val score: Double,
+    val maxScore: Double,
+    val takenAtMillis: Long
+) {
+    fun toDomain(): MockTestResult = MockTestResult(
+        id = id,
+        title = title,
+        score = score,
+        maxScore = maxScore,
+        takenAtMillis = takenAtMillis
     )
 }

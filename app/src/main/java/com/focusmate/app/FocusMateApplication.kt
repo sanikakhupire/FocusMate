@@ -1,6 +1,7 @@
 package com.focusmate.app
 
 import android.app.Application
+import com.focusmate.app.core.utils.StudyReminderScheduler
 import com.focusmate.app.data.local.FocusMateDatabase
 import com.focusmate.app.data.repository.FirebaseAuthRepositoryImpl
 import com.focusmate.app.data.repository.FirestoreSocialRepositoryImpl
@@ -14,6 +15,8 @@ import com.focusmate.app.domain.repository.SocialRepository
 import com.focusmate.app.domain.repository.UserPreferencesRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 class AppContainer(application: Application) {
     private val database: FocusMateDatabase by lazy {
@@ -35,7 +38,9 @@ class AppContainer(application: Application) {
     val plannerRepository: PlannerRepository by lazy {
         PlannerRepositoryImpl(
             goalDao = database.studyGoalDao(),
-            syllabusDao = database.syllabusSubjectDao()
+            syllabusDao = database.syllabusSubjectDao(),
+            revisionDao = database.revisionDao(),
+            mockTestDao = database.mockTestDao()
         )
     }
 
@@ -65,5 +70,9 @@ class FocusMateApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        val remindersEnabled = runBlocking {
+            container.userPreferencesRepository.observePreferences().first().focusRemindersEnabled
+        }
+        StudyReminderScheduler.syncReminderSchedule(this, remindersEnabled)
     }
 }

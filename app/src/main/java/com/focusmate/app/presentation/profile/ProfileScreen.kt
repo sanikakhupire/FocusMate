@@ -41,6 +41,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,7 @@ import com.focusmate.app.core.utils.AppBlockerHelper
 import com.focusmate.app.core.utils.FocusMateCard
 import com.focusmate.app.core.utils.InstalledApp
 import com.focusmate.app.core.utils.SectionHeader
+import com.focusmate.app.core.utils.StudyReminderScheduler
 import com.focusmate.app.core.utils.rememberAppContainer
 import com.focusmate.app.core.utils.viewModelFactory
 
@@ -84,6 +86,10 @@ fun ProfileScreen(
         mutableStateOf(AppBlockerHelper.hasUsageStatsPermission(context))
     }
     var showBlockedAppsDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.focusRemindersEnabled) {
+        StudyReminderScheduler.syncReminderSchedule(context, state.focusRemindersEnabled)
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->

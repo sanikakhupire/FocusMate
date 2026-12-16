@@ -10,10 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +33,7 @@ import com.focusmate.app.core.utils.FocusMateCard
 import com.focusmate.app.core.utils.SectionHeader
 import com.focusmate.app.core.utils.rememberAppContainer
 import com.focusmate.app.core.utils.viewModelFactory
+import com.focusmate.app.domain.model.AchievementBadge
 
 @Composable
 fun ProgressScreen(
@@ -35,7 +41,12 @@ fun ProgressScreen(
 ) {
     val container = rememberAppContainer()
     val viewModel: ProgressViewModel = viewModel(
-        factory = viewModelFactory { ProgressViewModel(container.focusRepository) }
+        factory = viewModelFactory {
+            ProgressViewModel(
+                focusRepository = container.focusRepository,
+                plannerRepository = container.plannerRepository
+            )
+        }
     )
     val state by viewModel.uiState.collectAsState()
     val maxMinutes = (state.weeklyBars.maxOfOrNull { it.minutes } ?: 0).coerceAtLeast(60)
@@ -128,6 +139,54 @@ fun ProgressScreen(
                 text = "Complete focus sessions to populate your weekly analytics.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        SectionHeader(title = "Achievements")
+
+        state.achievements.forEach { badge ->
+            AchievementCard(badge = badge)
+        }
+    }
+}
+
+@Composable
+private fun AchievementCard(badge: AchievementBadge) {
+    FocusMateCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                    text = badge.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (badge.isUnlocked) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+                Text(
+                    text = badge.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = if (badge.isUnlocked) {
+                    Icons.Rounded.CheckCircle
+                } else {
+                    Icons.Rounded.Lock
+                },
+                contentDescription = if (badge.isUnlocked) "Unlocked" else "Locked",
+                tint = if (badge.isUnlocked) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(24.dp)
             )
         }
     }

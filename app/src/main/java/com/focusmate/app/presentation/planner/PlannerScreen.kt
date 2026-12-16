@@ -1,5 +1,6 @@
 package com.focusmate.app.presentation.planner
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,11 +12,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Assignment
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -27,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -47,6 +54,8 @@ import com.focusmate.app.core.utils.FocusMateCard
 import com.focusmate.app.core.utils.PlaceholderScreen
 import com.focusmate.app.core.utils.rememberAppContainer
 import com.focusmate.app.core.utils.viewModelFactory
+import com.focusmate.app.domain.model.MockTestResult
+import com.focusmate.app.domain.model.RevisionItem
 import com.focusmate.app.domain.model.StudyGoal
 import com.focusmate.app.domain.model.SyllabusSubject
 
@@ -64,13 +73,13 @@ fun PlannerScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            if (state.selectedTab == PlannerTab.DAILY_GOALS) {
+            if (state.selectedTab != PlannerTab.SYLLABUS) {
                 FloatingActionButton(
-                    onClick = viewModel::showAddGoalDialog,
+                    onClick = viewModel::showAddDialog,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Icon(imageVector = Icons.Rounded.Add, contentDescription = "Add Goal")
+                    Icon(imageVector = Icons.Rounded.Add, contentDescription = "Add")
                 }
             }
         }
@@ -90,15 +99,16 @@ fun PlannerScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 PlannerTab.entries.forEach { tab ->
                     FilterChip(
                         selected = state.selectedTab == tab,
                         onClick = { viewModel.selectTab(tab) },
                         label = { Text(tab.label) },
-                        modifier = Modifier.weight(1f),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.primary,
@@ -122,9 +132,7 @@ fun PlannerScreen(
                             )
                         }
                     } else {
-                        LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(state.goals, key = { it.id }) { goal ->
                                 GoalRowCard(
                                     goal = goal,
@@ -137,9 +145,7 @@ fun PlannerScreen(
                 }
 
                 PlannerTab.SYLLABUS -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(state.syllabusSubjects, key = { it.id }) { subject ->
                             SyllabusCard(
                                 subject = subject,
@@ -149,15 +155,82 @@ fun PlannerScreen(
                         }
                     }
                 }
+
+                PlannerTab.REVISION -> {
+                    if (state.revisions.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            PlaceholderScreen(
+                                title = "No Revision Topics",
+                                subtitle = "Tap + to track topics you want to revise regularly.",
+                                icon = Icons.Rounded.History
+                            )
+                        }
+                    } else {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(state.revisions, key = { it.id }) { item ->
+                                RevisionCard(
+                                    item = item,
+                                    onReviewed = { viewModel.markRevisionReviewed(item.id) },
+                                    onDelete = { viewModel.deleteRevision(item.id) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                PlannerTab.MOCK_TESTS -> {
+                    if (state.mockTests.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            PlaceholderScreen(
+                                title = "No Mock Tests Logged",
+                                subtitle = "Tap + to record a mock test score.",
+                                icon = Icons.Rounded.Assignment
+                            )
+                        }
+                    } else {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(state.mockTests, key = { it.id }) { test ->
+                                MockTestCard(
+                                    test = test,
+                                    onDelete = { viewModel.deleteMockTest(test.id) }
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 
-    if (state.isAddGoalDialogVisible) {
-        AddGoalDialog(
-            onDismiss = viewModel::dismissAddGoalDialog,
-            onConfirm = viewModel::addGoal
-        )
+    when (state.activeDialogTab) {
+        PlannerTab.DAILY_GOALS -> {
+            TitleSubjectDialog(
+                dialogTitle = "New Study Goal",
+                firstLabel = "Goal title",
+                secondLabel = "Subject (optional)",
+                onDismiss = viewModel::dismissDialog,
+                onConfirm = viewModel::addGoal
+            )
+        }
+
+        PlannerTab.REVISION -> {
+            TitleSubjectDialog(
+                dialogTitle = "New Revision Topic",
+                firstLabel = "Topic",
+                secondLabel = "Subject (optional)",
+                onDismiss = viewModel::dismissDialog,
+                onConfirm = viewModel::addRevision
+            )
+        }
+
+        PlannerTab.MOCK_TESTS -> {
+            AddMockTestDialog(
+                onDismiss = viewModel::dismissDialog,
+                onConfirm = viewModel::addMockTest
+            )
+        }
+
+        else -> Unit
     }
 }
 
@@ -272,35 +345,108 @@ private fun SyllabusCard(
 }
 
 @Composable
-private fun AddGoalDialog(
-    onDismiss: () -> Unit,
-    onConfirm: (title: String, subject: String) -> Unit
+private fun RevisionCard(
+    item: RevisionItem,
+    onReviewed: () -> Unit,
+    onDelete: () -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var subject by remember { mutableStateOf("") }
+    FocusMateCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(
+                    text = item.topic,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "${item.subject} • Revised ${item.revisionCount}x",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            OutlinedButton(
+                onClick = onReviewed,
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Revise +1", color = MaterialTheme.colorScheme.primary)
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = "Delete revision",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MockTestCard(
+    test: MockTestResult,
+    onDelete: () -> Unit
+) {
+    FocusMateCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = test.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Score: ${test.score} / ${test.maxScore} (${test.percentage}%)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = "Delete mock test",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TitleSubjectDialog(
+    dialogTitle: String,
+    firstLabel: String,
+    secondLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String, String) -> Unit
+) {
+    var first by remember { mutableStateOf("") }
+    var second by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        title = {
-            Text(
-                text = "New Study Goal",
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
+        title = { Text(dialogTitle, color = MaterialTheme.colorScheme.onSurface) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Goal title") },
+                    value = first,
+                    onValueChange = { first = it },
+                    label = { Text(firstLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = subject,
-                    onValueChange = { subject = it },
-                    label = { Text("Subject (optional)") },
+                    value = second,
+                    onValueChange = { second = it },
+                    label = { Text(secondLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -308,10 +454,70 @@ private fun AddGoalDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(title, subject) },
-                enabled = title.isNotBlank()
+                onClick = { onConfirm(first, second) },
+                enabled = first.isNotBlank()
             ) {
                 Text("Add")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun AddMockTestDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (title: String, score: String, maxScore: String) -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var score by remember { mutableStateOf("") }
+    var maxScore by remember { mutableStateOf("100") }
+
+    val isValid = title.isNotBlank() &&
+        score.toDoubleOrNull() != null &&
+        (maxScore.toDoubleOrNull() ?: 0.0) > 0.0
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text("Log Mock Test", color = MaterialTheme.colorScheme.onSurface) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Test name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = score,
+                    onValueChange = { score = it },
+                    label = { Text("Score obtained") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = maxScore,
+                    onValueChange = { maxScore = it },
+                    label = { Text("Maximum score") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(title, score, maxScore) },
+                enabled = isValid
+            ) {
+                Text("Save")
             }
         },
         dismissButton = {

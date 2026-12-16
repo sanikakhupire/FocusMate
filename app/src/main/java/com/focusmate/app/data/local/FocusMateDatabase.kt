@@ -9,15 +9,19 @@ import androidx.room.RoomDatabase
     entities = [
         FocusSessionEntity::class,
         StudyGoalEntity::class,
-        SyllabusSubjectEntity::class
+        SyllabusSubjectEntity::class,
+        RevisionItemEntity::class,
+        MockTestEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class FocusMateDatabase : RoomDatabase() {
     abstract fun focusSessionDao(): FocusSessionDao
     abstract fun studyGoalDao(): StudyGoalDao
     abstract fun syllabusSubjectDao(): SyllabusSubjectDao
+    abstract fun revisionDao(): RevisionDao
+    abstract fun mockTestDao(): MockTestDao
 
     companion object {
         fun create(context: Context): FocusMateDatabase {
@@ -25,7 +29,9 @@ abstract class FocusMateDatabase : RoomDatabase() {
                 context.applicationContext,
                 FocusMateDatabase::class.java,
                 "focusmate.db"
-            ).build()
+            )
+                .fallbackToDestructiveMigration()
+                .build()
         }
     }
 }

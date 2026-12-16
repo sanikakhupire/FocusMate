@@ -44,3 +44,30 @@ interface SyllabusSubjectDao {
     @Query("UPDATE syllabus_subjects SET completedTopics = :completedTopics WHERE id = :id")
     suspend fun updateCompletedTopics(id: Long, completedTopics: Int)
 }
+
+@Dao
+interface RevisionDao {
+    @Query("SELECT * FROM revision_items ORDER BY lastReviewedMillis ASC")
+    fun observeRevisions(): Flow<List<RevisionItemEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRevision(item: RevisionItemEntity)
+
+    @Query("UPDATE revision_items SET revisionCount = revisionCount + 1, lastReviewedMillis = :timestamp WHERE id = :id")
+    suspend fun markReviewed(id: Long, timestamp: Long)
+
+    @Query("DELETE FROM revision_items WHERE id = :id")
+    suspend fun deleteRevision(id: Long)
+}
+
+@Dao
+interface MockTestDao {
+    @Query("SELECT * FROM mock_tests ORDER BY takenAtMillis DESC")
+    fun observeMockTests(): Flow<List<MockTestEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMockTest(test: MockTestEntity)
+
+    @Query("DELETE FROM mock_tests WHERE id = :id")
+    suspend fun deleteMockTest(id: Long)
+}

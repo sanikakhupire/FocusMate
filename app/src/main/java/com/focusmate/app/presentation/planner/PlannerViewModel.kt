@@ -2,6 +2,8 @@ package com.focusmate.app.presentation.planner
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.focusmate.app.domain.model.MockTestResult
+import com.focusmate.app.domain.model.RevisionItem
 import com.focusmate.app.domain.model.StudyGoal
 import com.focusmate.app.domain.model.SyllabusSubject
 import com.focusmate.app.domain.repository.PlannerRepository
@@ -13,15 +15,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class PlannerTab(val label: String) {
-    DAILY_GOALS("Daily Goals"),
-    SYLLABUS("Syllabus")
+    DAILY_GOALS("Goals"),
+    SYLLABUS("Syllabus"),
+    REVISION("Revision"),
+    MOCK_TESTS("Tests")
 }
 
 data class PlannerUiState(
     val selectedTab: PlannerTab = PlannerTab.DAILY_GOALS,
     val goals: List<StudyGoal> = emptyList(),
     val syllabusSubjects: List<SyllabusSubject> = emptyList(),
-    val isAddGoalDialogVisible: Boolean = false
+    val revisions: List<RevisionItem> = emptyList(),
+    val mockTests: List<MockTestResult> = emptyList(),
+    val activeDialogTab: PlannerTab? = null
 )
 
 class PlannerViewModel(
@@ -29,7 +35,7 @@ class PlannerViewModel(
 ) : ViewModel() {
 
     private val selectedTab = MutableStateFlow(PlannerTab.DAILY_GOALS)
-    private val isAddGoalDialogVisible = MutableStateFlow(false)
+    private val activeDialogTab = MutableStateFlow<PlannerTab?>(null)
 
     init {
         viewModelScope.launch {
@@ -41,13 +47,18 @@ class PlannerViewModel(
         selectedTab,
         plannerRepository.observeGoals(),
         plannerRepository.observeSyllabusSubjects(),
-        isAddGoalDialogVisible
-    ) { tab, goals, subjects, dialogVisible ->
+        plannerRepository.observeRevisions(),
+        combine(plannerRepository.observeMockTests(), activeDialogTab) { tests, dialog ->
+            tests to dialog
+        }
+    ) { tab, goals, subjects, revisions, (tests, dialogTab) ->
         PlannerUiState(
             selectedTab = tab,
             goals = goals,
             syllabusSubjects = subjects,
-            isAddGoalDialogVisible = dialogVisible
+            revisions = revisions,
+            mockTests = tests,
+            activeDialogTab = dialogTab
         )
     }.stateIn(
         scope = viewModelScope,
@@ -59,19 +70,22 @@ class PlannerViewModel(
         selectedTab.value = tab
     }
 
-    fun showAddGoalDialog() {
-        isAddGoalDialogVisible.value = true
+    fun showAddDialog() {
+        val current = selectedTab.value
+        if (current != PlannerTab.SYLLABUS) {
+            activeDialogTab.value = current
+        }
     }
 
-    fun dismissAddGoalDialog() {
-        isAddGoalDialogVisible.value = false
+    fun dismissDialog() {
+        activeDialogTab.value = null
     }
 
     fun addGoal(title: String, subject: String) {
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) return
         val trimmedSubject = subject.trim().ifEmpty { "General" }
-        isAddGoalDialogVisible.value = false
+        activeDialogTab.value = null
         viewModelScope.launch {
             plannerRepository.addGoal(trimmedTitle, trimmedSubject)
         }
@@ -94,6 +108,45 @@ class PlannerViewModel(
         if (updated == subject.completedTopics) return
         viewModelScope.launch {
             plannerRepository.updateSyllabusCompletedTopics(subject.id, updated)
+        }
+    }
+
+    fun addRevision(topic: String, subject: String) {
+        val trimmedTopic = topic.trim()
+        if (trimmedTopic.isEmpty()) return
+        val trimmedSubject = subject.trim().ifEmpty { "General" }
+        activeDialogTab.value = null
+        viewModelScope.launch {
+            plannerRepository.addRevision(trimmedTopic, trimmedSubject)
+        }
+    }
+
+    fun markRevisionReviewed(id: Long) {
+        viewModelScope.launch {
+            plannerRepository.markRevisionReviewed(id)
+        }
+    }
+
+    fun deleteRevision(id: Long) {
+        viewModelScope.launch {
+            plannerRepository.deleteRevision(id)
+        }
+    }
+
+    fun addMockTest(title: String, scoreText: String, maxScoreText: String) {
+        val trimmedTitle = title.trim()
+        val score = scoreText.toDoubleOrNull() ?: return
+        val maxScore = maxScoreText.toDoubleOrNull()?.takeIf { it > 0.0 } ?: return
+        if (trimmedTitle.isEmpty()) return
+        activeDialogTab.value = null
+        viewModelScope.launch {
+            plannerRepository.addMockTest(trimmedTitle, score, maxScore)
+        }
+    }
+
+    fun deleteMockTest(id: Long) {
+        viewModelScope.launch {
+            plannerRepository.deleteMockTest(id)
         }
     }
 }

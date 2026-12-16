@@ -58,3 +58,29 @@ data class StudyRoom(
     val participantCount: Int,
     val isJoined: Boolean = false
 )
+
+data class RevisionItem(
+    val id: Long = 0L,
+    val topic: String,
+    val subject: String,
+    val revisionCount: Int = 0,
+    val lastReviewedMillis: Long = System.currentTimeMillis()
+)
+
+data class MockTestResult(
+    val id: Long = 0L,
+    val title: String,
+    val score: Double,
+    val maxScore: Double,
+    val takenAtMillis: Long = System.currentTimeMillis()
+) {
+    val percentage: Int
+        get() = if (maxScore > 0.0) ((score / maxScore) * 100.0).toInt().coerceIn(0, 100) else 0
+}
+
+data class AchievementBadge(
+    val id: String,
+    val title: String,
+    val description: String,
+    val isUnlocked: Boolean
+)

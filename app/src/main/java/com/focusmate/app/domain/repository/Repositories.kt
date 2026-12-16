@@ -3,6 +3,8 @@ package com.focusmate.app.domain.repository
 import com.focusmate.app.domain.model.AuthUser
 import com.focusmate.app.domain.model.FocusSession
 import com.focusmate.app.domain.model.FriendProfile
+import com.focusmate.app.domain.model.MockTestResult
+import com.focusmate.app.domain.model.RevisionItem
 import com.focusmate.app.domain.model.StudyGoal
 import com.focusmate.app.domain.model.StudyRoom
 import com.focusmate.app.domain.model.SyllabusSubject
@@ -23,6 +25,15 @@ interface PlannerRepository {
     fun observeSyllabusSubjects(): Flow<List<SyllabusSubject>>
     suspend fun ensureDefaultSyllabus()
     suspend fun updateSyllabusCompletedTopics(id: Long, completedTopics: Int)
+
+    fun observeRevisions(): Flow<List<RevisionItem>>
+    suspend fun addRevision(topic: String, subject: String)
+    suspend fun markRevisionReviewed(id: Long)
+    suspend fun deleteRevision(id: Long)
+
+    fun observeMockTests(): Flow<List<MockTestResult>>
+    suspend fun addMockTest(title: String, score: Double, maxScore: Double)
+    suspend fun deleteMockTest(id: Long)
 }
 
 interface UserPreferencesRepository {
