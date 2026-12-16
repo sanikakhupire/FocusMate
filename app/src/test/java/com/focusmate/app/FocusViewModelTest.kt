@@ -51,6 +51,12 @@ class FocusViewModelTest {
 
         viewModel.selectMode(FocusMode.SHORT_BREAK)
         assertEquals("05:00", viewModel.uiState.value.formattedTime)
+
+        viewModel.adjustDurationMinutes(10)
+        assertEquals("15:00", viewModel.uiState.value.formattedTime)
+
+        viewModel.adjustDurationMinutes(-20)
+        assertEquals("05:00", viewModel.uiState.value.formattedTime)
     }
 
     private class FakeFocusRepository : FocusRepository {

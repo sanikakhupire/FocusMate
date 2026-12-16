@@ -86,6 +86,19 @@ class FocusViewModel(
         }
     }
 
+    fun adjustDurationMinutes(deltaMinutes: Int) {
+        if (_uiState.value.isRunning) return
+        _uiState.update { state ->
+            val currentMinutes = state.totalSeconds / 60
+            val updatedMinutes = (currentMinutes + deltaMinutes).coerceIn(5, 180)
+            val updatedSeconds = updatedMinutes * 60
+            state.copy(
+                totalSeconds = updatedSeconds,
+                remainingSeconds = updatedSeconds
+            )
+        }
+    }
+
     fun toggleStartPause() {
         if (_uiState.value.isRunning) {
             pauseTimer()
@@ -114,12 +127,14 @@ class FocusViewModel(
         timerJob = viewModelScope.launch {
             while (_uiState.value.remainingSeconds > 0 && _uiState.value.isRunning) {
                 delay(1000L)
+                var completedMinutes = 0
                 var completedFocusMode: FocusMode? = null
                 _uiState.update { state ->
                     val next = (state.remainingSeconds - 1).coerceAtLeast(0)
                     if (next == 0) {
                         if (state.selectedMode != FocusMode.SHORT_BREAK) {
                             completedFocusMode = state.selectedMode
+                            completedMinutes = (state.totalSeconds / 60).coerceAtLeast(1)
                         }
                         state.copy(remainingSeconds = 0, isRunning = false)
                     } else {
@@ -128,7 +143,7 @@ class FocusViewModel(
                 }
                 completedFocusMode?.let { mode ->
                     focusRepository.recordSession(
-                        durationMinutes = mode.defaultMinutes,
+                        durationMinutes = completedMinutes,
                         modeLabel = mode.label
                     )
                 }
