@@ -106,6 +106,7 @@ fun FocusScreen(
                     val selected = state.selectedMode == mode
                     FilterChip(
                         selected = selected,
+                        enabled = !state.isStrictLocked,
                         onClick = { viewModel.selectMode(mode) },
                         label = {
                             Text(
@@ -189,7 +190,14 @@ fun FocusScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            if (state.appBlockerEnabled) {
+            if (state.isStrictLocked) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Strict Focus active — Pause & Reset locked",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else if (state.appBlockerEnabled) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (state.blockedAppsCount > 0) {
@@ -210,6 +218,7 @@ fun FocusScreen(
             ) {
                 OutlinedButton(
                     onClick = viewModel::resetTimer,
+                    enabled = !state.isStrictLocked,
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
@@ -229,6 +238,7 @@ fun FocusScreen(
 
                 Button(
                     onClick = viewModel::toggleStartPause,
+                    enabled = !state.isStrictLocked,
                     modifier = Modifier
                         .weight(1.5f)
                         .height(52.dp),

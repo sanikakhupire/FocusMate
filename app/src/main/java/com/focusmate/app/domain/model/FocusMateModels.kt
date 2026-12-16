@@ -33,6 +33,7 @@ data class UserPreferences(
     val examTarget: String = "GATE CS 2027",
     val dailyTargetMinutes: Int = 180,
     val appBlockerEnabled: Boolean = false,
+    val strictModeEnabled: Boolean = false,
     val focusRemindersEnabled: Boolean = true,
     val blockedPackages: Set<String> = emptySet()
 )

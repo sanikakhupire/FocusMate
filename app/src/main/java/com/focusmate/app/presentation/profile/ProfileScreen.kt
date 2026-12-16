@@ -85,6 +85,9 @@ fun ProfileScreen(
     var hasUsagePermission by remember {
         mutableStateOf(AppBlockerHelper.hasUsageStatsPermission(context))
     }
+    var hasOverlayPermission by remember {
+        mutableStateOf(AppBlockerHelper.hasOverlayPermission(context))
+    }
     var showBlockedAppsDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.focusRemindersEnabled) {
@@ -95,6 +98,7 @@ fun ProfileScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasUsagePermission = AppBlockerHelper.hasUsageStatsPermission(context)
+                hasOverlayPermission = AppBlockerHelper.hasOverlayPermission(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -241,6 +245,19 @@ fun ProfileScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
+                    if (!hasOverlayPermission) {
+                        OutlinedButton(
+                            onClick = { AppBlockerHelper.openOverlaySettings(context) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = "Grant Display Over Other Apps",
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
                     OutlinedButton(
                         onClick = { showBlockedAppsDialog = true },
                         modifier = Modifier.fillMaxWidth(),
@@ -253,6 +270,13 @@ fun ProfileScreen(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(14.dp))
+                PreferenceSwitchRow(
+                    title = "Strict Focus Mode",
+                    subtitle = "Lock Pause and Reset while a focus session is active",
+                    checked = state.strictModeEnabled,
+                    onCheckedChange = viewModel::toggleStrictMode
+                )
                 Spacer(modifier = Modifier.height(14.dp))
                 PreferenceSwitchRow(
                     title = "Focus Reminders",

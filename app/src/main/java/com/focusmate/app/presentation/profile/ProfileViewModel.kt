@@ -32,6 +32,7 @@ data class ProfileUiState(
     val dailyTargetMinutes: Int = 180,
     val availableDailyTargets: List<Int> = listOf(60, 120, 180, 240, 300),
     val appBlockerEnabled: Boolean = false,
+    val strictModeEnabled: Boolean = false,
     val focusRemindersEnabled: Boolean = true,
     val blockedPackages: Set<String> = emptySet()
 )
@@ -54,6 +55,7 @@ class ProfileViewModel(
             selectedExamTarget = prefs.examTarget,
             dailyTargetMinutes = prefs.dailyTargetMinutes,
             appBlockerEnabled = prefs.appBlockerEnabled,
+            strictModeEnabled = prefs.strictModeEnabled,
             focusRemindersEnabled = prefs.focusRemindersEnabled,
             blockedPackages = prefs.blockedPackages
         )
@@ -124,6 +126,10 @@ class ProfileViewModel(
 
     fun toggleAppBlocker(enabled: Boolean) {
         preferencesRepository.setAppBlockerEnabled(enabled)
+    }
+
+    fun toggleStrictMode(enabled: Boolean) {
+        preferencesRepository.setStrictModeEnabled(enabled)
     }
 
     fun toggleFocusReminders(enabled: Boolean) {

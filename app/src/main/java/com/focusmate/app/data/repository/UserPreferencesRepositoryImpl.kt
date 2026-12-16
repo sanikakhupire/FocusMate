@@ -28,6 +28,11 @@ class UserPreferencesRepositoryImpl(context: Context) : UserPreferencesRepositor
         _state.value = readPreferences()
     }
 
+    override fun setStrictModeEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_STRICT_MODE, enabled).apply()
+        _state.value = readPreferences()
+    }
+
     override fun setFocusRemindersEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_FOCUS_REMINDERS, enabled).apply()
         _state.value = readPreferences()
@@ -43,6 +48,7 @@ class UserPreferencesRepositoryImpl(context: Context) : UserPreferencesRepositor
             examTarget = prefs.getString(KEY_EXAM_TARGET, "GATE CS 2027") ?: "GATE CS 2027",
             dailyTargetMinutes = prefs.getInt(KEY_DAILY_TARGET_MINUTES, 180),
             appBlockerEnabled = prefs.getBoolean(KEY_APP_BLOCKER, false),
+            strictModeEnabled = prefs.getBoolean(KEY_STRICT_MODE, false),
             focusRemindersEnabled = prefs.getBoolean(KEY_FOCUS_REMINDERS, true),
             blockedPackages = prefs.getStringSet(KEY_BLOCKED_PACKAGES, emptySet()).orEmpty().toSet()
         )
@@ -53,6 +59,7 @@ class UserPreferencesRepositoryImpl(context: Context) : UserPreferencesRepositor
         const val KEY_EXAM_TARGET = "exam_target"
         const val KEY_DAILY_TARGET_MINUTES = "daily_target_minutes"
         const val KEY_APP_BLOCKER = "app_blocker_enabled"
+        const val KEY_STRICT_MODE = "strict_mode_enabled"
         const val KEY_FOCUS_REMINDERS = "focus_reminders_enabled"
         const val KEY_BLOCKED_PACKAGES = "blocked_packages"
     }

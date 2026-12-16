@@ -59,18 +59,47 @@ class FocusViewModelTest {
         assertEquals("05:00", viewModel.uiState.value.formattedTime)
     }
 
+    @Test
+    fun `strict mode locks pause and reset while focus timer is running`() = runTest {
+        val prefsRepo = FakePrefsRepository(UserPreferences(strictModeEnabled = true))
+        val viewModel = FocusViewModel(
+            focusRepository = FakeFocusRepository(),
+            userPreferencesRepository = prefsRepo
+        )
+        advanceUntilIdle()
+
+        viewModel.toggleStartPause()
+        assertEquals(true, viewModel.uiState.value.isRunning)
+        assertEquals(true, viewModel.uiState.value.isStrictLocked)
+
+        viewModel.toggleStartPause()
+        viewModel.resetTimer()
+        assertEquals(true, viewModel.uiState.value.isRunning)
+
+        // Clean up running timer job
+        prefsRepo.setStrictModeEnabled(false)
+        advanceUntilIdle()
+        viewModel.resetTimer()
+        assertFalse(viewModel.uiState.value.isRunning)
+    }
+
     private class FakeFocusRepository : FocusRepository {
         private val sessions = MutableStateFlow<List<FocusSession>>(emptyList())
         override fun observeSessionsSince(startMillis: Long): Flow<List<FocusSession>> = sessions
         override suspend fun recordSession(durationMinutes: Int, modeLabel: String) = Unit
     }
 
-    private class FakePrefsRepository : UserPreferencesRepository {
-        private val prefs = MutableStateFlow(UserPreferences())
+    private class FakePrefsRepository(
+        initial: UserPreferences = UserPreferences()
+    ) : UserPreferencesRepository {
+        private val prefs = MutableStateFlow(initial)
         override fun observePreferences(): Flow<UserPreferences> = prefs
         override fun setExamTarget(target: String) = Unit
         override fun setDailyTargetMinutes(minutes: Int) = Unit
         override fun setAppBlockerEnabled(enabled: Boolean) = Unit
+        override fun setStrictModeEnabled(enabled: Boolean) {
+            prefs.value = prefs.value.copy(strictModeEnabled = enabled)
+        }
         override fun setFocusRemindersEnabled(enabled: Boolean) = Unit
         override fun setBlockedPackages(packages: Set<String>) = Unit
     }

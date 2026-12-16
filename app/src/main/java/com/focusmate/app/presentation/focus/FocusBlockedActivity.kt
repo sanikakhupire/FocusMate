@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -47,6 +48,15 @@ class FocusBlockedActivity : ComponentActivity() {
         val blockedAppName = intent.getStringExtra(EXTRA_BLOCKED_APP_NAME)
             ?.takeIf { it.isNotBlank() }
             ?: "This app"
+
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    returnToFocusMate()
+                }
+            }
+        )
 
         setContent {
             FocusMateTheme {
@@ -99,13 +109,7 @@ class FocusBlockedActivity : ComponentActivity() {
                     Spacer(modifier = Modifier.height(28.dp))
 
                     Button(
-                        onClick = {
-                            val returnIntent = Intent(this@FocusBlockedActivity, MainActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                            }
-                            startActivity(returnIntent)
-                            finish()
-                        },
+                        onClick = { returnToFocusMate() },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -123,6 +127,14 @@ class FocusBlockedActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun returnToFocusMate() {
+        val returnIntent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        startActivity(returnIntent)
+        finish()
     }
 
     companion object {

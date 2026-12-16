@@ -28,8 +28,11 @@ data class FocusUiState(
     val isRunning: Boolean = false,
     val completedSessions: Int = 0,
     val appBlockerEnabled: Boolean = false,
+    val strictModeEnabled: Boolean = false,
     val blockedAppsCount: Int = 0
 ) {
+    val isStrictLocked: Boolean
+        get() = isRunning && strictModeEnabled && selectedMode != FocusMode.SHORT_BREAK
     val progress: Float
         get() = if (totalSeconds > 0) {
             remainingSeconds.toFloat() / totalSeconds.toFloat()
@@ -66,6 +69,7 @@ class FocusViewModel(
                 _uiState.update {
                     it.copy(
                         appBlockerEnabled = prefs.appBlockerEnabled,
+                        strictModeEnabled = prefs.strictModeEnabled,
                         blockedAppsCount = prefs.blockedPackages.size
                     )
                 }
@@ -74,6 +78,7 @@ class FocusViewModel(
     }
 
     fun selectMode(mode: FocusMode) {
+        if (_uiState.value.isStrictLocked) return
         timerJob?.cancel()
         val durationSeconds = mode.defaultMinutes * 60
         _uiState.update {
@@ -101,6 +106,7 @@ class FocusViewModel(
 
     fun toggleStartPause() {
         if (_uiState.value.isRunning) {
+            if (_uiState.value.isStrictLocked) return
             pauseTimer()
         } else {
             startTimer()
@@ -108,6 +114,7 @@ class FocusViewModel(
     }
 
     fun resetTimer() {
+        if (_uiState.value.isStrictLocked) return
         timerJob?.cancel()
         _uiState.update {
             it.copy(

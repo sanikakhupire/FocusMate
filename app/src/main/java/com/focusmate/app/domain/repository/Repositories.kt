@@ -43,6 +43,7 @@ interface UserPreferencesRepository {
     fun setExamTarget(target: String)
     fun setDailyTargetMinutes(minutes: Int)
     fun setAppBlockerEnabled(enabled: Boolean)
+    fun setStrictModeEnabled(enabled: Boolean)
     fun setFocusRemindersEnabled(enabled: Boolean)
     fun setBlockedPackages(packages: Set<String>)
 }
