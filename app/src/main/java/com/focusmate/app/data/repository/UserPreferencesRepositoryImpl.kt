@@ -18,6 +18,11 @@ class UserPreferencesRepositoryImpl(context: Context) : UserPreferencesRepositor
         _state.value = readPreferences()
     }
 
+    override fun setDailyTargetMinutes(minutes: Int) {
+        prefs.edit().putInt(KEY_DAILY_TARGET_MINUTES, minutes.coerceAtLeast(30)).apply()
+        _state.value = readPreferences()
+    }
+
     override fun setAppBlockerEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_APP_BLOCKER, enabled).apply()
         _state.value = readPreferences()

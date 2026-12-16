@@ -45,21 +45,21 @@ FOCUSMATE is an Android-based study productivity and accountability application 
 
 ## 🚧 Development Status
 
-Currently in the planning and initial setup phase.
+Core MVP implemented with Jetpack Compose, Material 3, Room Database, WorkManager, Firebase Authentication, and Cloud Firestore.
 
 ## 📌 Roadmap
 
-- [ ] Project initialization
-- [ ] UI/UX implementation
-- [ ] Authentication
-- [ ] Focus timer
-- [ ] Application blocking
-- [ ] Daily goals and checklist
-- [ ] Examination syllabus tracker
-- [ ] Progress dashboard
-- [ ] Friend connection
-- [ ] Live study rooms
-- [ ] Analytics and reports
+- [x] Project initialization
+- [x] UI/UX implementation
+- [x] Authentication
+- [x] Focus timer
+- [x] Application blocking
+- [x] Daily goals and checklist
+- [x] Examination syllabus tracker
+- [x] Progress dashboard
+- [x] Friend connection
+- [x] Live study rooms
+- [x] Analytics and reports
 
 ## 📄 License
 

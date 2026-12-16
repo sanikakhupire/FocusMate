@@ -29,6 +29,8 @@ data class ProfileUiState(
         "JEE 2028",
         "Other"
     ),
+    val dailyTargetMinutes: Int = 180,
+    val availableDailyTargets: List<Int> = listOf(60, 120, 180, 240, 300),
     val appBlockerEnabled: Boolean = false,
     val focusRemindersEnabled: Boolean = true,
     val blockedPackages: Set<String> = emptySet()
@@ -50,6 +52,7 @@ class ProfileViewModel(
             currentUser = user,
             authForm = form,
             selectedExamTarget = prefs.examTarget,
+            dailyTargetMinutes = prefs.dailyTargetMinutes,
             appBlockerEnabled = prefs.appBlockerEnabled,
             focusRemindersEnabled = prefs.focusRemindersEnabled,
             blockedPackages = prefs.blockedPackages
@@ -113,6 +116,10 @@ class ProfileViewModel(
 
     fun selectExamTarget(target: String) {
         preferencesRepository.setExamTarget(target)
+    }
+
+    fun selectDailyTargetMinutes(minutes: Int) {
+        preferencesRepository.setDailyTargetMinutes(minutes)
     }
 
     fun toggleAppBlocker(enabled: Boolean) {

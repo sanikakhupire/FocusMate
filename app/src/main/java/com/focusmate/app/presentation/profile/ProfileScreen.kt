@@ -192,6 +192,30 @@ fun ProfileScreen(
                 }
             }
 
+            SectionHeader(title = "Daily Focus Goal")
+
+            FocusMateCard {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    state.availableDailyTargets.forEach { minutes ->
+                        val hours = minutes / 60
+                        FilterChip(
+                            selected = state.dailyTargetMinutes == minutes,
+                            onClick = { viewModel.selectDailyTargetMinutes(minutes) },
+                            label = { Text("${hours}h") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.primary,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                }
+            }
+
             SectionHeader(title = "Study Preferences")
 
             FocusMateCard {
