@@ -62,6 +62,8 @@ class ProgressViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(125, state.totalMinutesThisWeek)
         assertEquals(1, state.currentStreakDays)
+        assertEquals(1, state.recentSessions.size)
+        assertEquals(75, state.averageMockScorePercent)
         assertTrue(state.achievements.first { it.id == "first_focus" }.isUnlocked)
         assertTrue(state.achievements.first { it.id == "deep_worker" }.isUnlocked)
         assertTrue(state.achievements.first { it.id == "test_ready" }.isUnlocked)

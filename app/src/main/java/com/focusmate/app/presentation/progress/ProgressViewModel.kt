@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focusmate.app.core.utils.DateTimeUtils
 import com.focusmate.app.domain.model.AchievementBadge
+import com.focusmate.app.domain.model.FocusSession
 import com.focusmate.app.domain.repository.FocusRepository
 import com.focusmate.app.domain.repository.PlannerRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,6 +25,9 @@ data class ProgressUiState(
     val dailyAverageMinutes: Int = 0,
     val currentStreakDays: Int = 0,
     val weeklyBars: List<DailyFocusBar> = emptyList(),
+    val recentSessions: List<FocusSession> = emptyList(),
+    val totalMockTestsCount: Int = 0,
+    val averageMockScorePercent: Int? = null,
     val achievements: List<AchievementBadge> = emptyList()
 )
 
@@ -89,11 +93,20 @@ class ProgressViewModel(
             )
         )
 
+        val averageMockPercent = if (mockTests.isNotEmpty()) {
+            mockTests.map { it.percentage }.average().toInt()
+        } else {
+            null
+        }
+
         ProgressUiState(
             totalMinutesThisWeek = totalWeekMinutes,
             dailyAverageMinutes = totalWeekMinutes / 7,
             currentStreakDays = streak,
             weeklyBars = last7Days,
+            recentSessions = sessions.take(5),
+            totalMockTestsCount = mockTests.size,
+            averageMockScorePercent = averageMockPercent,
             achievements = achievements
         )
     }.stateIn(

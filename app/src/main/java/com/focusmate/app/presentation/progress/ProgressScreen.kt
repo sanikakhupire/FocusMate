@@ -29,11 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.focusmate.app.core.utils.DateTimeUtils
 import com.focusmate.app.core.utils.FocusMateCard
 import com.focusmate.app.core.utils.SectionHeader
 import com.focusmate.app.core.utils.rememberAppContainer
 import com.focusmate.app.core.utils.viewModelFactory
 import com.focusmate.app.domain.model.AchievementBadge
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun ProgressScreen(
@@ -140,6 +142,61 @@ fun ProgressScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        if (state.averageMockScorePercent != null) {
+            FocusMateCard {
+                Text(
+                    text = "Mock Test Performance",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "${state.averageMockScorePercent}% average",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Across ${state.totalMockTestsCount} logged mock tests",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        if (state.recentSessions.isNotEmpty()) {
+            SectionHeader(title = "Recent Focus Sessions")
+            state.recentSessions.forEach { session ->
+                val dateText = DateTimeUtils.toLocalDate(session.completedAtMillis)
+                    .format(DateTimeFormatter.ofPattern("MMM d"))
+                FocusMateCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = session.modeLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = dateText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = "${session.durationMinutes} min",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
         }
 
         SectionHeader(title = "Achievements")
